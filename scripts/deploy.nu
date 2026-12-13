@@ -8,14 +8,17 @@ def main [] {
 
     # Ensure the working tree is clean
     if ((git status --porcelain | str trim) != "") {
-        print "Uncommitted changes detected. Exiting script."
-        exit 1
+        error make {
+          msg: "Uncommitted changes detected",
+          help: "Please commit all changes before depolying"
+        }
     }
 
     # Check if Cargo.toml exists
     if not ("Cargo.toml" | path exists) {
-        print ("Error: Cargo.toml not found in the current directory.")
-        exit 1
+        error make {
+          msg: "Cargo.toml not found in the current directory"
+        }
     }
 
     # Open and parse the TOML file, then extract the version
@@ -28,17 +31,21 @@ def main [] {
 
     # Ensure not a dev version
     if "dev" in $tag_name {
-        print $"Error: Current version is a development version. NOT tagged: ($tag_name)"
-        exit 1
+        error make {
+          msg: $"Current version is a development version. Tag name would have been: ($tag_name)"
+          help: "Bump the version number before deploy"
+        }
     }
 
     # Ensure we are on the main branch
     let current_branch = (git branch --show-current | str trim)
     if $current_branch != "main" {
-        print $"Error: You are on branch '($current_branch)', not 'main'."
-        exit 1
+        error make {
+          msg: $"You are on branch '($current_branch)', not 'main'"
+          help: "run: git switch main"
+        }
     }
-    
+
     # Verify no unknown advisories
     cargo deny check advisories
 
@@ -53,11 +60,12 @@ def main [] {
 
     log info "Creating Tag..."
     git tag $tag_name
-    
+
     log info "Pushing Tag..."
     git push --tags
-    
+    print $"Tag ($tag_name) created successfully and pushed"
+
     log info "Running cargo publish..."
     cargo publish
-    print $"Tag ($tag_name) created successfully and pushed"
+    print "Deploy complete"
 }
