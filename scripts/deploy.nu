@@ -10,7 +10,7 @@ def main [] {
     if (git status --porcelain | str trim) != "" {
         error make {
             msg: "Uncommitted changes detected"
-            help: "Please commit all changes before depolying"
+            help: "Please commit all changes before deploying"
         }
     }
 
@@ -35,11 +35,11 @@ def main [] {
         }
     }
 
-    # Ensure we are on the main branch
+    # Ensure we are on the main branch or a hot fix
     let current_branch = git branch --show-current | str trim
-    if $current_branch != "main" {
+    if $current_branch != "main" and not ($current_branch | str contains "hot-fix") {
         error make {
-            msg: $"You are on branch '($current_branch)', not 'main'"
+            msg: $"You are on branch '($current_branch)', not 'main' or a hot fix"
             help: "run: git switch main"
         }
     }
