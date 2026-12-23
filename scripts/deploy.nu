@@ -7,24 +7,22 @@ def main [] {
     log info $"Running in: (pwd)"
 
     # Ensure the working tree is clean
-    if ((git status --porcelain | str trim) != "") {
+    if (git status --porcelain | str trim) != "" {
         error make {
-          msg: "Uncommitted changes detected",
-          help: "Please commit all changes before depolying"
+            msg: "Uncommitted changes detected"
+            help: "Please commit all changes before depolying"
         }
     }
 
     # Check if Cargo.toml exists
     if not ("Cargo.toml" | path exists) {
-        error make {
-          msg: "Cargo.toml not found in the current directory"
-        }
+        error make {msg: "Cargo.toml not found in the current directory"}
     }
 
     # Open and parse the TOML file, then extract the version
     let cargo_toml_contents = open Cargo.toml
-    let version = ($cargo_toml_contents | get package.version)
-    let crate_name = ($cargo_toml_contents | get package.name)
+    let version = $cargo_toml_contents | get package.version
+    let crate_name = $cargo_toml_contents | get package.name
     let tag_name = $"($crate_name)_v($version)"
     log info $"Crate name: ($crate_name)"
     log info $"Tag name: ($tag_name)"
@@ -32,17 +30,17 @@ def main [] {
     # Ensure not a dev version
     if "dev" in $tag_name {
         error make {
-          msg: $"Current version is a development version. Tag name would have been: ($tag_name)"
-          help: "Bump the version number before deploy"
+            msg: $"Current version is a development version. Tag name would have been: ($tag_name)"
+            help: "Bump the version number before deploy"
         }
     }
 
     # Ensure we are on the main branch
-    let current_branch = (git branch --show-current | str trim)
+    let current_branch = git branch --show-current | str trim
     if $current_branch != "main" {
         error make {
-          msg: $"You are on branch '($current_branch)', not 'main'"
-          help: "run: git switch main"
+            msg: $"You are on branch '($current_branch)', not 'main'"
+            help: "run: git switch main"
         }
     }
 
